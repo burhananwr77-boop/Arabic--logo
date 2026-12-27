@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.View
 import android.widget.*
 
 class MainActivity : Activity() {
@@ -18,14 +19,21 @@ class MainActivity : Activity() {
     lateinit var tRow: LinearLayout
     lateinit var fRow: LinearLayout
     lateinit var status: TextView
+    lateinit var subBox: LinearLayout
+    lateinit var subHead: TextView
     val fonts = arrayOfNulls<Typeface>(20)
 
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        premium = getSharedPreferences("app", 0).getBoolean("premium", false)
+        premium = getSharedPreferences("app", 0)
+            .getBoolean("premium", false)
         for (i in 0 until 20) {
-            try { fonts[i] = Typeface.createFromAsset(assets, "fonts/f" + (i + 1) + ".ttf") }
-            catch (e: Exception) { fonts[i] = Typeface.DEFAULT_BOLD }
+            try {
+                fonts[i] = Typeface.createFromAsset(
+                    assets, "fonts/f" + (i + 1) + ".ttf")
+            } catch (e: Exception) {
+                fonts[i] = Typeface.DEFAULT_BOLD
+            }
         }
         val root = LinearLayout(this)
         root.orientation = LinearLayout.VERTICAL
@@ -60,6 +68,7 @@ class MainActivity : Activity() {
         status.setTextColor(Ui.GOLD)
         status.setPadding(0, 20, 0, 30)
         root.addView(status)
+        root.addView(label("١  •  اكتب اسم مشروعك"))
         nameEt = EditText(this)
         nameEt.setText("اسم مشروعك")
         nameEt.hint = "اسم المشروع"
@@ -71,84 +80,187 @@ class MainActivity : Activity() {
         sloganEt.hint = "عبارة تحت الاسم"
         Ui.styleInput(sloganEt)
         root.addView(sloganEt)
-        root.addView(space())
+        root.addView(label("٢  •  معاينة الشعار"))
         img = ImageView(this)
         img.layoutParams = LinearLayout.LayoutParams(-1, 920)
         img.background = Ui.round(Ui.CARD, 50f, Ui.GOLD)
         img.setPadding(14, 14, 14, 14)
         img.scaleType = ImageView.ScaleType.FIT_CENTER
-        root.addView(img)
-        root.addView(label("الشعارات  •  18 مجاني والفخم باشتراك"))
+        root.addView(img)        root.addView(label("٣  •  اختر القالب"))
         tRow = LinearLayout(this)
         root.addView(hScroll(tRow))
-        root.addView(label("الخطوط  •  10 مجاني و10 فخمة باشتراك"))
+        root.addView(label("٤  •  اختر الخط"))
         fRow = LinearLayout(this)
         root.addView(hScroll(fRow))
         root.addView(space())
-        val save = Button(this)
-        save.text = "حفظ الصورة بالمعرض"
-        Ui.styleGold(save)
-        save.setOnClickListener { saveImage() }
-        root.addView(save)
+        val saveBtn = Button(this)
+        saveBtn.text = "\u2B07  حفظ الشعار بالمعرض"
+        Ui.styleBtn(saveBtn, true)
+        saveBtn.setOnClickListener { save() }
+        root.addView(saveBtn)
         root.addView(space())
-        val buy = Button(this)
-        buy.text = "اشترك: 2000 صنعاء / 4000 عدن"
-        Ui.styleDark(buy)
-        buy.setOnClickListener { whatsapp() }
-        root.addView(buy)
-        root.addView(space())
-        val act = Button(this)
-        act.text = "إدخال كود التفعيل"
-        Ui.styleDark(act)
-        act.setOnClickListener { activateDialog() }
-        root.addView(act)
-        val watcher = object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { render() }
-            override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
+        subHead = TextView(this)
+        subHead.text = "\u265B  الاشتراك المميز  \u25BC"
+        subHead.textSize = 20f
+        subHead.gravity = Gravity.CENTER
+        subHead.setTextColor(Ui.GOLD)
+        subHead.setTypeface(Typeface.DEFAULT_BOLD)
+        subHead.background = Ui.round(Ui.CARD, 40f, Ui.GOLD)
+        subHead.setPadding(0, 35, 0, 35)
+        subHead.setOnClickListener {
+            if (subBox.visibility == View.VISIBLE) {
+                subBox.visibility = View.GONE
+                subHead.text = "\u265B  الاشتراك المميز  \u25BC"
+            } else {
+                subBox.visibility = View.VISIBLE
+                subHead.text = "\u265B  الاشتراك المميز  \u25B2"
+            }
         }
-        nameEt.addTextChangedListener(watcher)
-        sloganEt.addTextChangedListener(watcher)
+        root.addView(subHead)
+        subBox = LinearLayout(this)
+        subBox.orientation = LinearLayout.VERTICAL
+        subBox.visibility = View.GONE
+        subBox.setPadding(0, 25, 0, 0)
+        val info = TextView(this)
+        info.text = "كل القوالب الملكية + بدون علامة مائية\n" +
+            "السعر: ٢ دولار فقط، دفعة واحدة"
+        info.gravity = Gravity.CENTER
+        info.setTextColor(Ui.GRAY)
+        info.textSize = 16f
+        subBox.addView(info)
+        subBox.addView(space())
+        val buy = Button(this)
+        buy.text = "شراء الاشتراك عبر واتساب"
+        Ui.styleBtn(buy, true)
+        buy.setOnClickListener { Files.whats(this) }
+        subBox.addView(buy)
+        subBox.addView(space())
+        val act = Button(this)
+        act.text = "عندي كود تفعيل"
+        Ui.styleBtn(act, false)
+        act.setOnClickListener { codeDialog() }
+        subBox.addView(act)
+        root.addView(subBox)
+        val watch = object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { refresh() }
+            override fun beforeTextChanged(s: CharSequence?,
+                a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?,
+                a: Int, b: Int, c: Int) {}
+        }
+        nameEt.addTextChangedListener(watch)
+        sloganEt.addTextChangedListener(watch)
         refresh()
     }
-    fun space(): TextView { val v = TextView(this); v.height = 26; return v }
+    fun hScroll(row: LinearLayout): HorizontalScrollView {
+        val hs = HorizontalScrollView(this)
+        hs.isHorizontalScrollBarEnabled = false
+        hs.addView(row)
+        return hs
+    }
     fun label(t: String): TextView {
-        val v = TextView(this); v.text = t; Ui.styleLabel(v); return v
+        val v = TextView(this)
+        v.text = t; v.textSize = 19f
+        v.setTextColor(Ui.GOLD2)
+        v.setTypeface(Typeface.DEFAULT_BOLD)
+        v.setPadding(0, 45, 0, 20)
+        return v
     }
-    fun hScroll(inner: LinearLayout): HorizontalScrollView {
-        val h = HorizontalScrollView(this); h.isHorizontalScrollBarEnabled = false
-        h.addView(inner); return h
+    fun space(): View {
+        val v = View(this)
+        v.layoutParams = LinearLayout.LayoutParams(-1, 28)
+        return v
     }
-    fun refresh() {
-        status.text = if (premium) "الاشتراك مفعّل  •  بدون علامة مائية"
-            else "النسخة المجانية  •  عليها علامة مائية"
+    fun chip(text: String, sel: Boolean): Button {
+        val btn = Button(this)
+        btn.text = text
+        Ui.styleBtn(btn, sel)
+        val lp = LinearLayout.LayoutParams(-2, -2)
+        lp.setMargins(0, 0, 18, 0)
+        btn.layoutParams = lp
+        return btn
+    }
+    fun buildRows() {
         tRow.removeAllViews()
-        for ((i, t) in Data.templates.withIndex()) {
-            val locked = t.prem && !premium
-            val btn = Button(this)
-            btn.text = t.sym + " " + t.name + if (locked) " \uD83D\uDD12" else ""
-            Ui.styleChip(btn, i == selT, locked)
-            btn.setOnClickListener {
-                if (locked) toast("هذا الشعار الفخم باشتراك") else { selT = i; refresh() }
-            }
+        for (i in Templates.list.indices) {
+            val t = Templates.list[i]
+            val lock = if (t.prem && !premium) " \uD83D\uDD12" else ""
+            val btn = chip(t.name + lock, i == selT)
+            btn.setOnClickListener { selT = i; refresh() }
             tRow.addView(btn)
         }
         fRow.removeAllViews()
         for (i in 0 until 20) {
-            val locked = i >= 10 && !premium
-            val btn = Button(this)
-            btn.text = Data.fontNames[i] + if (locked) " \uD83D\uDD12" else ""
-            Ui.styleChip(btn, i == selF, locked)
-            btn.setOnClickListener {
-                if (locked) toast("هذا الخط الفخم باشتراك") else { selF = i; refresh() }
-            }
+            val btn = chip("خط " + (i + 1), i == selF)
+            btn.typeface = fonts[i]
+            btn.setOnClickListener { selF = i; refresh() }
             fRow.addView(btn)
         }
-        render()
     }
-    fun render() {
-        if (!::img.isInitialized) return
-        img.setImageBitmap(Draw.render(nameEt.text.toString(), sloganEt.text.toString(),
-            Data.templates[selT], fonts[selF], premium))
+    fun refresh() {
+        status.text = if (premium)
+            "\u265B اشتراكك المميز مفعّل" else "النسخة المجانية"
+        val bmp = Draw.render(nameEt.text.toString(),
+            sloganEt.text.toString(),
+            Templates.list[selT], fonts[selF], premium)
+        img.setImageBitmap(bmp)
+        buildRows()
+    }
+    fun save() {
+        val t = Templates.list[selT]
+        if (t.prem && !premium) {
+            Toast.makeText(this,
+                "هذا قالب ملكي، فعّل الاشتراك أولاً",
+                Toast.LENGTH_LONG).show()
+            subBox.visibility = View.VISIBLE
+            return
+        }
+        val bmp = Draw.render(nameEt.text.toString(),
+            sloganEt.text.toString(), t, fonts[selF], premium)
+        val ok = Files.save(this, bmp)
+        Toast.makeText(this,
+            if (ok) "تم الحفظ في المعرض ✅" else "فشل الحفظ",
+            Toast.LENGTH_LONG).show()
+    }
+    fun codeDialog() {
+        val et = EditText(this)
+        et.hint = "أدخل كود التفعيل"
+        android.app.AlertDialog.Builder(this)
+            .setTitle("تفعيل الاشتراك")
+            .setView(et)
+            .setPositiveButton("تفعيل") { _, _ ->
+                if (Codes.valid(et.text.toString())) {
+                    premium = true
+                    getSharedPreferences("app", 0).edit()
+                        .putBoolean("premium", true).apply()
+                    Toast.makeText(this, "تم التفعيل 👑",
+                        Toast.LENGTH_LONG).show()
+                    refresh()
+                } else {
+                    Toast.makeText(this, "الكود غير صحيح",
+                        Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+    fun adminDialog() {
+        val et = EditText(this)
+        et.hint = "كلمة سر المالك"
+        android.app.AlertDialog.Builder(this)
+            .setTitle("لوحة المالك")
+            .setView(et)
+            .setPositiveButton("دخول") { _, _ ->
+                if (et.text.toString() == "burhan2026") {
+                    premium = true
+                    getSharedPreferences("app", 0).edit()
+                        .putBoolean("premium", true).apply()
+                    Toast.makeText(this, "أهلاً بالمالك 👑",
+                        Toast.LENGTH_LONG).show()
+                    refresh()
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
     }
 }
