@@ -21,7 +21,7 @@ jobs:
           families=("Cairo" "Tajawal" "Almarai" "Amiri" "Scheherazade+New" "Harmattan" "Lemonada" "El+Messiri" "Marhey" "Rakkas" "Aref+Ruqaa" "Reem+Kufi" "Lateef" "Mirza" "Gulzar" "Noto+Naskh+Arabic" "Noto+Kufi+Arabic" "IBM+Plex+Sans+Arabic" "Rubik" "Changa")
           i=1
           for f in "${families[@]}"; do
-            url=$(curl -s -A "" "https://fonts.googleapis.com/css2?family=$f:wght@700" | grep -o 'https://[^)]*' | head -1)
+            url=$(curl -s -A "" "https://fonts.googleapis.com/css2?family=$f" | grep -o 'https://[^)]*' | head -1)
             if [ -z "$url" ]; then url=$(curl -s -A "" "https://fonts.googleapis.com/css2?family=$f" | grep -o 'https://[^)]*' | head -1); fi
             echo "$i $f $url"
             curl -fL "$url" -o "app/src/main/assets/fonts/f$i.ttf"
