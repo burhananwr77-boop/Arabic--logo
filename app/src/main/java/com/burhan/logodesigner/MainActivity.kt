@@ -78,3 +78,77 @@ class MainActivity : Activity() {
         img.setPadding(14, 14, 14, 14)
         img.scaleType = ImageView.ScaleType.FIT_CENTER
         root.addView(img)
+        root.addView(label("الشعارات  •  18 مجاني والفخم باشتراك"))
+        tRow = LinearLayout(this)
+        root.addView(hScroll(tRow))
+        root.addView(label("الخطوط  •  10 مجاني و10 فخمة باشتراك"))
+        fRow = LinearLayout(this)
+        root.addView(hScroll(fRow))
+        root.addView(space())
+        val save = Button(this)
+        save.text = "حفظ الصورة بالمعرض"
+        Ui.styleGold(save)
+        save.setOnClickListener { saveImage() }
+        root.addView(save)
+        root.addView(space())
+        val buy = Button(this)
+        buy.text = "اشترك: 2000 صنعاء / 4000 عدن"
+        Ui.styleDark(buy)
+        buy.setOnClickListener { whatsapp() }
+        root.addView(buy)
+        root.addView(space())
+        val act = Button(this)
+        act.text = "إدخال كود التفعيل"
+        Ui.styleDark(act)
+        act.setOnClickListener { activateDialog() }
+        root.addView(act)
+        val watcher = object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) { render() }
+            override fun beforeTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, c: Int, d: Int) {}
+        }
+        nameEt.addTextChangedListener(watcher)
+        sloganEt.addTextChangedListener(watcher)
+        refresh()
+    }
+    fun space(): TextView { val v = TextView(this); v.height = 26; return v }
+    fun label(t: String): TextView {
+        val v = TextView(this); v.text = t; Ui.styleLabel(v); return v
+    }
+    fun hScroll(inner: LinearLayout): HorizontalScrollView {
+        val h = HorizontalScrollView(this); h.isHorizontalScrollBarEnabled = false
+        h.addView(inner); return h
+    }
+    fun refresh() {
+        status.text = if (premium) "الاشتراك مفعّل  •  بدون علامة مائية"
+            else "النسخة المجانية  •  عليها علامة مائية"
+        tRow.removeAllViews()
+        for ((i, t) in Data.templates.withIndex()) {
+            val locked = t.prem && !premium
+            val btn = Button(this)
+            btn.text = t.sym + " " + t.name + if (locked) " \uD83D\uDD12" else ""
+            Ui.styleChip(btn, i == selT, locked)
+            btn.setOnClickListener {
+                if (locked) toast("هذا الشعار الفخم باشتراك") else { selT = i; refresh() }
+            }
+            tRow.addView(btn)
+        }
+        fRow.removeAllViews()
+        for (i in 0 until 20) {
+            val locked = i >= 10 && !premium
+            val btn = Button(this)
+            btn.text = Data.fontNames[i] + if (locked) " \uD83D\uDD12" else ""
+            Ui.styleChip(btn, i == selF, locked)
+            btn.setOnClickListener {
+                if (locked) toast("هذا الخط الفخم باشتراك") else { selF = i; refresh() }
+            }
+            fRow.addView(btn)
+        }
+        render()
+    }
+    fun render() {
+        if (!::img.isInitialized) return
+        img.setImageBitmap(Draw.render(nameEt.text.toString(), sloganEt.text.toString(),
+            Data.templates[selT], fonts[selF], premium))
+    }
+}
