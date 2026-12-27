@@ -1,7 +1,9 @@
 package com.burhan.logodesigner
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -95,7 +97,7 @@ class MainActivity : Activity() {
         root.addView(space())
         val saveBtn = Button(this)
         saveBtn.text = "\u2B07  حفظ الشعار بالمعرض"
-        Ui.styleBtn(saveBtn, true)
+        styleBtn(saveBtn, true)
         saveBtn.setOnClickListener { save() }
         root.addView(saveBtn)
         root.addView(space())
@@ -131,13 +133,13 @@ class MainActivity : Activity() {
         subBox.addView(space())
         val buy = Button(this)
         buy.text = "شراء الاشتراك عبر واتساب"
-        Ui.styleBtn(buy, true)
-        buy.setOnClickListener { Files.whats(this) }
+        styleBtn(buy, true)
+        buy.setOnClickListener { whats() }
         subBox.addView(buy)
         subBox.addView(space())
         val act = Button(this)
         act.text = "عندي كود تفعيل"
-        Ui.styleBtn(act, false)
+        styleBtn(act, false)
         act.setOnClickListener { codeDialog() }
         subBox.addView(act)
         root.addView(subBox)
@@ -151,6 +153,19 @@ class MainActivity : Activity() {
         nameEt.addTextChangedListener(watch)
         sloganEt.addTextChangedListener(watch)
         refresh()
+    }
+    fun styleBtn(btn: Button, gold: Boolean) {
+        btn.isAllCaps = false
+        btn.textSize = 17f
+        btn.setTypeface(Typeface.DEFAULT_BOLD)
+        btn.setPadding(45, 28, 45, 28)
+        if (gold) {
+            btn.background = Ui.round(Ui.GOLD, 40f, Ui.GOLD)
+            btn.setTextColor(0xFF14100A.toInt())
+        } else {
+            btn.background = Ui.round(Ui.CARD, 40f, Ui.GOLD)
+            btn.setTextColor(Ui.GOLD2)
+        }
     }
     fun hScroll(row: LinearLayout): HorizontalScrollView {
         val hs = HorizontalScrollView(this)
@@ -174,7 +189,7 @@ class MainActivity : Activity() {
     fun chip(text: String, sel: Boolean): Button {
         val btn = Button(this)
         btn.text = text
-        Ui.styleBtn(btn, sel)
+        styleBtn(btn, sel)
         val lp = LinearLayout.LayoutParams(-2, -2)
         lp.setMargins(0, 0, 18, 0)
         btn.layoutParams = lp
@@ -182,8 +197,8 @@ class MainActivity : Activity() {
     }
     fun buildRows() {
         tRow.removeAllViews()
-        for (i in Templates.list.indices) {
-            val t = Templates.list[i]
+        for (i in Data.templates.indices) {
+            val t = Data.templates[i]
             val lock = if (t.prem && !premium) " \uD83D\uDD12" else ""
             val btn = chip(t.name + lock, i == selT)
             btn.setOnClickListener { selT = i; refresh() }
@@ -191,7 +206,7 @@ class MainActivity : Activity() {
         }
         fRow.removeAllViews()
         for (i in 0 until 20) {
-            val btn = chip("خط " + (i + 1), i == selF)
+            val btn = chip(Data.fontNames[i], i == selF)
             btn.typeface = fonts[i]
             btn.setOnClickListener { selF = i; refresh() }
             fRow.addView(btn)
@@ -202,12 +217,28 @@ class MainActivity : Activity() {
             "\u265B اشتراكك المميز مفعّل" else "النسخة المجانية"
         val bmp = Draw.render(nameEt.text.toString(),
             sloganEt.text.toString(),
-            Templates.list[selT], fonts[selF], premium)
+            Data.templates[selT], fonts[selF], premium)
+        img.setImageBitmap(bmp)            tRow.addView(btn)
+        }
+        fRow.removeAllViews()
+        for (i in 0 until 20) {
+            val btn = chip(Data.fontNames[i], i == selF)
+            btn.typeface = fonts[i]
+            btn.setOnClickListener { selF = i; refresh() }
+            fRow.addView(btn)
+        }
+    }
+    fun refresh() {
+        status.text = if (premium)
+            "\u265B اشتراكك المميز مفعّل" else "النسخة المجانية"
+        val bmp = Draw.render(nameEt.text.toString(),
+            sloganEt.text.toString(),
+            Data.templates[selT], fonts[selF], premium)
         img.setImageBitmap(bmp)
         buildRows()
     }
     fun save() {
-        val t = Templates.list[selT]
+        val t = Data.templates[selT]
         if (t.prem && !premium) {
             Toast.makeText(this,
                 "هذا قالب ملكي، فعّل الاشتراك أولاً",
@@ -217,10 +248,18 @@ class MainActivity : Activity() {
         }
         val bmp = Draw.render(nameEt.text.toString(),
             sloganEt.text.toString(), t, fonts[selF], premium)
-        val ok = Files.save(this, bmp)
-        Toast.makeText(this,
-            if (ok) "تم الحفظ في المعرض ✅" else "فشل الحفظ",
-            Toast.LENGTH_LONG).show()
+        saveImage(bmp)
+    }
+    fun whats() {
+        val msg = Uri.encode("مرحباً، أريد شراء الاشتراك المميز")
+        val i = Intent(Intent.ACTION_VIEW,
+            Uri.parse("https://wa.me/967771234567?text=" + msg))
+        startActivity(i)
+    }
+    fun validCode(c: String): Boolean {
+        val codes = arrayOf("LOGO-2026-001", "LOGO-2026-002",
+            "LOGO-2026-003", "LOGO-2026-004", "LOGO-2026-005")
+        return codes.contains(c.trim().uppercase())
     }
     fun codeDialog() {
         val et = EditText(this)
@@ -229,7 +268,7 @@ class MainActivity : Activity() {
             .setTitle("تفعيل الاشتراك")
             .setView(et)
             .setPositiveButton("تفعيل") { _, _ ->
-                if (Codes.valid(et.text.toString())) {
+                if (validCode(et.text.toString())) {
                     premium = true
                     getSharedPreferences("app", 0).edit()
                         .putBoolean("premium", true).apply()
